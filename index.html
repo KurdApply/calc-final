@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محاسبه شانس پذیرش - KURD.APPLY</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px; margin: 0 auto; background: white;
+            border-radius: 20px; overflow: hidden; box-shadow: 0 25px 80px rgba(0,0,0,0.4);
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 35px 25px; text-align: center;
+        }
+        .header h1 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+        .header p { font-size: 15px; opacity: 0.9; }
+        .progress-bar { display: flex; justify-content: center; gap: 8px; margin-top: 20px; }
+        .progress-dot { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: all 0.3s; }
+        .progress-dot.active { background: white; transform: scale(1.2); }
+        .progress-dot.completed { background: #4CAF50; }
+        .step { display: none; padding: 30px 25px; }
+        .step.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        .step-title { font-size: 20px; font-weight: 700; color: #333; margin-bottom: 8px; }
+        .step-desc { font-size: 14px; color: #666; margin-bottom: 25px; }
+        .form-group { margin-bottom: 22px; }
+        label { display: block; font-size: 14px; font-weight: 600; color: #333; margin-bottom: 10px; }
+        .slider-box { background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 10px; }
+        .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .slider-label { font-size: 14px; font-weight: 600; color: #333; }
+        .slider-value { font-size: 24px; font-weight: 700; color: #667eea; }
+        input[type="range"] { width: 100%; height: 8px; border-radius: 4px; background: #e0e0e0; outline: none; -webkit-appearance: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #667eea; cursor: pointer; border: 3px solid white; }
+        .range-marks { display: flex; justify-content: space-between; font-size: 12px; color: #999; margin-top: 8px; }
+        .checkbox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .checkbox-card { display: flex; align-items: center; gap: 10px; padding: 14px; border: 2px solid #e0e0e0; border-radius: 12px; cursor: pointer; transition: all 0.3s; }
+        .checkbox-card:hover { border-color: #667eea; }
+        .checkbox-card.checked { border-color: #667eea; background: #f0f4ff; }
+        .checkbox-card input[type="checkbox"] { width: 22px; height: 22px; accent-color: #667eea; }
+        .checkbox-text { font-size: 13px; font-weight: 500; color: #333; line-height: 1.4; }
+        .number-input-group { display: flex; align-items: center; gap: 12px; }
+        .number-btn { width: 44px; height: 44px; border: 2px solid #e0e0e0; border-radius: 10px; background: white; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .number-btn:hover { border-color: #667eea; background: #f8f9ff; }
+        .number-display { flex: 1; text-align: center; font-size: 28px; font-weight: 700; color: #667eea; padding: 10px; background: #f8f9fa; border-radius: 10px; }
+        .btn-group { display: flex; gap: 12px; margin-top: 30px; }
+        .btn { flex: 1; padding: 16px 24px; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(102,126,234,0.4); }
+        .btn-secondary { background: #f0f0f0; color: #333; }
+        .btn-secondary:hover { background: #e0e0e0; }
+        .radio-group { display: flex; gap: 12px; flex-wrap: wrap; }
+        .radio-card { 
+            flex: 1; min-width: 140px; padding: 20px 16px;
+            border: 3px solid #e0e0e0; border-radius: 12px;
+            cursor: pointer; text-align: center;
+            transition: all 0.3s;
+            background: white;
+            user-select: none;
+        }
+        .radio-card:hover { border-color: #667eea; background: #f8f9ff; transform: translateY(-2px); }
+        .radio-card.selected { 
+            border-color: #667eea !important; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important; 
+            color: white !important;
+            transform: scale(1.03);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+        }
+        .radio-card.selected .radio-title, 
+        .radio-card.selected .radio-sub { color: white !important; }
+        .radio-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 4px; }
+        .radio-sub { font-size: 12px; color: #666; }
+        .country-flags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .country-card { padding: 14px 10px; border: 2px solid #e0e0e0; border-radius: 12px; cursor: pointer; text-align: center; transition: all 0.3s; }
+        .country-card:hover { border-color: #667eea; transform: translateY(-2px); }
+        .country-card.selected { border-color: #667eea; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .country-card.selected .country-name { color: white; }
+        .country-flag { font-size: 28px; margin-bottom: 6px; }
+        .country-name { font-size: 13px; font-weight: 600; color: #333; }
+        .result-box { text-align: center; padding: 30px 20px; }
+        .result-percentage { font-size: 72px; font-weight: 800; line-height: 1; margin-bottom: 10px; }
+        .result-label { font-size: 18px; font-weight: 600; margin-bottom: 25px; }
+        .result-bar { height: 16px; background: #e0e0e0; border-radius: 8px; overflow: hidden; margin-bottom: 25px; }
+        .result-fill { height: 100%; width: 0%; border-radius: 8px; transition: width 1.2s ease; }
+        .result-details { text-align: right; background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .detail-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e0e0e0; }
+        .detail-row:last-child { border-bottom: none; }
+        .detail-label { font-size: 14px; color: #666; }
+        .detail-value { font-size: 14px; font-weight: 600; color: #333; }
+        .recommendation { background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%); border: 2px solid #667eea30; padding: 20px; border-radius: 12px; text-align: right; }
+        .recommendation-title { font-size: 15px; font-weight: 700; color: #667eea; margin-bottom: 10px; }
+        .recommendation-text { font-size: 14px; color: #444; line-height: 1.8; }
+        .cta-box { margin-top: 25px; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; text-align: center; color: white; }
+        .cta-text { font-size: 15px; margin-bottom: 15px; }
+        .cta-btn { display: inline-block; padding: 12px 20px; background: white; color: #667eea; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; margin: 5px; }
+        .share-btn { background: #25D366; color: white; }
+        @media (max-width: 480px) {
+            .header h1 { font-size: 22px; }
+            .country-flags { grid-template-columns: repeat(2, 1fr); }
+            .checkbox-grid { grid-template-columns: 1fr; }
+            .result-percentage { font-size: 56px; }
+            .radio-card { min-width: 100px; padding: 14px 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎓 محاسبه شانس پذیرش</h1>
+            <p>برآورد دقیق و واقع‌بینانه بر اساس تجربه قبولی‌های واقعی</p>
+            <div class="progress-bar">
+                <div class="progress-dot active" id="dot1"></div>
+                <div class="progress-dot" id="dot2"></div>
+                <div class="progress-dot" id="dot3"></div>
+                <div class="progress-dot" id="dot4"></div>
+                <div class="progress-dot" id="dot5"></div>
+            </div>
+        </div>
+
+        <!-- Step 1: کشور -->
+        <div class="step active" id="step1">
+            <div class="step-title">کشور مقصد</div>
+            <div class="step-desc">کدام کشور را برای ادامه تحصیل انتخاب کرده‌اید؟</div>
+            <div class="country-flags">
+                <div class="country-card" onclick="selectCountry('italy')" id="cty-italy"><div class="country-flag">🇮🇹</div><div class="country-name">ایتالیا</div></div>
+                <div class="country-card" onclick="selectCountry('germany')" id="cty-germany"><div class="country-flag">🇩🇪</div><div class="country-name">آلمان</div></div>
+                <div class="country-card" onclick="selectCountry('france')" id="cty-france"><div class="country-flag">🇫🇷</div><div class="country-name">فرانسه</div></div>
+                <div class="country-card" onclick="selectCountry('austria')" id="cty-austria"><div class="country-flag">🇦🇹</div><div class="country-name">اتریش</div></div>
+                <div class="country-card" onclick="selectCountry('poland')" id="cty-poland"><div class="country-flag">🇵🇱</div><div class="country-name">لهستان</div></div>
+                <div class="country-card" onclick="selectCountry('netherlands')" id="cty-netherlands"><div class="country-flag">🇳🇱</div><div class="country-name">هلند</div></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="nextStep(1)" style="flex: 2;">ادامه ←</button>
+            </div>
+        </div>
+
+        <!-- Step 2: مقطع -->
+        <div class="step" id="step2">
+            <div class="step-title">مقطع تحصیلی</div>
+            <div class="step-desc">برای کدام مقطع می‌خواهید اپلای کنید؟</div>
+            <div class="radio-group">
+                <div class="radio-card" id="deg-bachelor" onclick="selectDegree('bachelor')">
+                    <div class="radio-title">🎓 کارشناسی</div>
+                    <div class="radio-sub">Bachelor's Degree</div>
+                </div>
+                <div class="radio-card" id="deg-master" onclick="selectDegree('master')">
+                    <div class="radio-title">📚 کارشناسی ارشد</div>
+                    <div class="radio-sub">Master's Degree</div>
+                </div>
+                <div class="radio-card" id="deg-phd" onclick="selectDegree('phd')">
+                    <div class="radio-title">🔬 دکتری</div>
+                    <div class="radio-sub">PhD / Doctorate</div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="prevStep(2)">→ قبلی</button>
+                <button class="btn btn-primary" onclick="nextStep(2)">ادامه ←</button>
+            </div>
+        </div>
+
+        <!-- Step 3: معدل و زبان -->
+        <div class="step" id="step3">
+            <div class="step-title">معدل و زبان</div>
+            <div class="step-desc">اطلاعات تحصیلی و زبان خود را وارد کنید</div>
+            <div class="form-group">
+                <label>معدل (از ۲۰)</label>
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <span class="slider-label">معدل کل</span>
+                        <span class="slider-value" id="gpaDisplay">۱۵٫۰</span>
+                    </div>
+                    <input type="range" id="gpaSlider" min="10" max="20" step="0.1" value="15" oninput="updateGPA(this.value)">
+                    <div class="range-marks"><span>۱۰</span><span>۱۵</span><span>۲۰</span></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>نوع آزمون زبان</label>
+                <div class="radio-group">
+                    <div class="radio-card" id="exam-ielts" onclick="selectExam('ielts')">
+                        <div class="radio-title">IELTS</div>
+                        <div class="radio-sub">آیلتس</div>
+                    </div>
+                    <div class="radio-card" id="exam-toefl" onclick="selectExam('toefl')">
+                        <div class="radio-title">TOEFL iBT</div>
+                        <div class="radio-sub">تافل</div>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group" id="ielts-score-group">
+                <label>نمره آیلتس (۰ تا ۹)</label>
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <span class="slider-label">نمره</span>
+                        <span class="slider-value" id="ieltsDisplay">۶٫۰</span>
+                    </div>
+                    <input type="range" id="ieltsSlider" min="4" max="9" step="0.5" value="6" oninput="updateIELTS(this.value)">
+                    <div class="range-marks"><span>۴٫۰</span><span>۶٫۵</span><span>۹٫۰</span></div>
+                </div>
+            </div>
+            <div class="form-group" id="toefl-score-group" style="display: none;">
+                <label>نمره تافل (۰ تا ۱۲۰)</label>
+                <div class="slider-box">
+                    <div class="slider-header">
+                        <span class="slider-label">نمره</span>
+                        <span class="slider-value" id="toeflDisplay">۸۰</span>
+                    </div>
+                    <input type="range" id="toeflSlider" min="40" max="120" step="1" value="80" oninput="updateTOEFL(this.value)">
+                    <div class="range-marks"><span>۴۰</span><span>۸۰</span><span>۱۲۰</span></div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="prevStep(3)">→ قبلی</button>
+                <button class="btn btn-primary" onclick="nextStep(3)">ادامه ←</button>
+            </div>
+        </div>
+
+        <!-- Step 4: سوابق -->
+        <div class="step" id="step4">
+            <div class="step-title" id="step4-title">سابقه و مدارک تکمیلی</div>
+            <div class="step-desc">هر کدام از موارد زیر را دارید، تیک بزنید (باعث افزایش شانس می‌شود)</div>
+            
+            <div id="bachelor-experience" style="display: none;">
+                <div class="form-group">
+                    <label>مدارک و سوابق تکمیلی (کارشناسی)</label>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-card"><input type="checkbox" id="bachelor-entrance"><span class="checkbox-text">📝 حد نصاب آزمون ورودی را دارم/می‌گیرم</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="bachelor-olympiad"><span class="checkbox-text">🏆 المپیاد علمی یا رتبه کنکور</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="master-experience" style="display: none;">
+                <div class="form-group">
+                    <label>تعداد مقالات علمی منتشر شده</label>
+                    <div class="number-input-group">
+                        <button class="number-btn" onclick="changePubCount(-1)">−</button>
+                        <div class="number-display" id="pubCount">۰</div>
+                        <button class="number-btn" onclick="changePubCount(1)">+</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>سایر مدارک و سوابق (کارشناسی ارشد)</label>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-card"><input type="checkbox" id="master-gre"><span class="checkbox-text">📊 مدرک GRE/GMAT</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="master-association"><span class="checkbox-text">👥 سابقه علمی انجمنی</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="master-rank"><span class="checkbox-text">🏆 گواهی رتبه برتری</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="master-ta"><span class="checkbox-text">👨‍🏫 سابقه TA (دستیار آموزشی)</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <div id="phd-experience" style="display: none;">
+                <div class="form-group">
+                    <label>تعداد مقالات ISI/Scopus</label>
+                    <div class="number-input-group">
+                        <button class="number-btn" onclick="changeISICount(-1)">−</button>
+                        <div class="number-display" id="isiCount">۰</div>
+                        <button class="number-btn" onclick="changeISICount(1)">+</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>سایر مدارک و سوابق (دکتری)</label>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-card"><input type="checkbox" id="phd-proposal"><span class="checkbox-text">📑 پروپوزال پژوهشی قوی</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="phd-gre"><span class="checkbox-text">📊 مدرک GRE</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="phd-ta-ra"><span class="checkbox-text">👨‍🏫 سابقه TA/RA</span></label>
+                        <label class="checkbox-card"><input type="checkbox" id="phd-writing"><span class="checkbox-text">✍️ رایتینگ سمپل قوی</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="prevStep(4)">→ قبلی</button>
+                <button class="btn btn-primary" onclick="calculateResult()">محاسبه شانس 🎯</button>
+            </div>
+        </div>
+
+        <!-- Step 5: نتیجه -->
+        <div class="step" id="step5">
+            <div class="result-box">
+                <div class="result-percentage" id="finalPercentage">۰٪</div>
+                <div class="result-label" id="finalLabel">—</div>
+                <div class="result-bar"><div class="result-fill" id="resultFill"></div></div>
+                <div class="result-details" id="resultDetails"></div>
+                <div class="recommendation">
+                    <div class="recommendation-title">💡 تحلیل و توصیه‌های تخصصی</div>
+                    <div class="recommendation-text" id="recommendationText"></div>
+                </div>
+                <div class="cta-box">
+                    <div class="cta-text">برای مشاوره تخصصی و بررسی رایگان رزومه توسط تیم KURD.APPLY</div>
+                    <a href="https://instagram.com/kurd.apply" class="cta-btn" target="_blank">📩 ارسال نتیجه به دایرکت</a>
+                    <button class="cta-btn share-btn" onclick="copyResult()">📋 کپی نتیجه برای استوری</button>
+                </div>
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn btn-secondary" onclick="location.reload()">🔄 شروع مجدد</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let selectedDegree = '';
+        let selectedCountry = '';
+        let selectedExam = 'ielts';
+        let gpa = 15, ielts = 6, toefl = 80;
+        let pubCount = 0, isiCount = 0;
+
+        function toPersianNum(num) {
+            const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+            return num.toString().replace(/\d/g, x => persianDigits[x]);
+        }
+
+        function selectCountry(country) {
+            selectedCountry = country;
+            document.querySelectorAll('.country-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById('cty-' + country).classList.add('selected');
+        }
+
+        function selectDegree(degree) {
+            selectedDegree = degree;
+            document.getElementById('deg-bachelor').classList.remove('selected');
+            document.getElementById('deg-master').classList.remove('selected');
+            document.getElementById('deg-phd').classList.remove('selected');
+            document.getElementById('deg-' + degree).classList.add('selected');
+        }
+
+        function selectExam(exam) {
+            selectedExam = exam;
+            document.getElementById('exam-ielts').classList.remove('selected');
+            document.getElementById('exam-toefl').classList.remove('selected');
+            document.getElementById('exam-' + exam).classList.add('selected');
+            document.getElementById('ielts-score-group').style.display = exam === 'ielts' ? 'block' : 'none';
+            document.getElementById('toefl-score-group').style.display = exam === 'toefl' ? 'block' : 'none';
+        }
+
+        function nextStep(step) {
+            if (step === 1 && !selectedCountry) { 
+                alert('لطفاً کشور مقصد را انتخاب کنید'); 
+                return; 
+            }
+            if (step === 2 && !selectedDegree) { 
+                alert('لطفاً مقطع تحصیلی را انتخاب کنید'); 
+                return; 
+            }
+            document.getElementById('step' + step).classList.remove('active');
+            document.getElementById('step' + (step + 1)).classList.add('active');
+            document.getElementById('dot' + step).classList.remove('active');
+            document.getElementById('dot' + step).classList.add('completed');
+            document.getElementById('dot' + (step + 1)).classList.add('active');
+            
+            if (step === 3) showExperienceSection();
+        }
+
+        function prevStep(step) {
+            document.getElementById('step' + step).classList.remove('active');
+            document.getElementById('step' + (step - 1)).classList.add('active');
+            document.getElementById('dot' + step).classList.remove('active');
+            document.getElementById('dot' + (step - 1)).classList.remove('completed');
+            document.getElementById('dot' + (step - 1)).classList.add('active');
+        }
+
+        function updateGPA(val) { gpa = parseFloat(val); document.getElementById('gpaDisplay').textContent = toPersianNum(gpa.toFixed(1)); }
+        function updateIELTS(val) { ielts = parseFloat(val); document.getElementById('ieltsDisplay').textContent = toPersianNum(ielts.toFixed(1)); }
+        function updateTOEFL(val) { toefl = parseInt(val); document.getElementById('toeflDisplay').textContent = toPersianNum(toefl); }
+        function changePubCount(delta) { pubCount = Math.max(0, pubCount + delta); document.getElementById('pubCount').textContent = toPersianNum(pubCount); }
+        function changeISICount(delta) { isiCount = Math.max(0, isiCount + delta); document.getElementById('isiCount').textContent = toPersianNum(isiCount); }
+
+        function showExperienceSection() {
+            document.getElementById('bachelor-experience').style.display = 'none';
+            document.getElementById('master-experience').style.display = 'none';
+            document.getElementById('phd-experience').style.display = 'none';
+
+            if (selectedDegree === 'bachelor') {
+                document.getElementById('bachelor-experience').style.display = 'block';
+            } else if (selectedDegree === 'master') {
+                document.getElementById('master-experience').style.display = 'block';
+            } else if (selectedDegree === 'phd') {
+                document.getElementById('phd-experience').style.display = 'block';
+            }
+        }
+
+        // ✅ الگوریتم جدید: آسان‌گیری فقط برای ایتالیا در کارشناسی/ارشد
+        // دکتری در همه کشورها سخت‌گیرانه
+        const countryData = {
+            italy: { 
+                name: 'ایتالیا', flag: '🇮🇹', 
+                minGPA: 12, competitiveGPA: 16, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 80, competitiveTOEFL: 90,
+                // کارشناسی/ارشد: بسیار آسان | دکتری: سخت‌گیرانه
+                undergradRate: 1.00, phdRate: 0.70
+            },
+            poland: { 
+                name: 'لهستان', flag: '🇵🇱', 
+                minGPA: 12, competitiveGPA: 15, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 79, competitiveTOEFL: 87,
+                undergradRate: 0.95, phdRate: 0.68
+            },
+            austria: { 
+                name: 'اتریش', flag: '🇦🇹', 
+                minGPA: 14, competitiveGPA: 16, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 80, competitiveTOEFL: 90,
+                undergradRate: 0.92, phdRate: 0.70
+            },
+            france: { 
+                name: 'فرانسه', flag: '🇫🇷', 
+                minGPA: 13, competitiveGPA: 16, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 79, competitiveTOEFL: 90,
+                undergradRate: 0.90, phdRate: 0.68
+            },
+            germany: { 
+                name: 'آلمان', flag: '🇩🇪', 
+                minGPA: 14, competitiveGPA: 17, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 80, competitiveTOEFL: 88,
+                undergradRate: 0.88, phdRate: 0.65
+            },
+            netherlands: { 
+                name: 'هلند', flag: '🇳🇱', 
+                minGPA: 14, competitiveGPA: 17, 
+                minIELTS: 6.0, competitiveIELTS: 6.5, 
+                minTOEFL: 80, competitiveTOEFL: 90,
+                undergradRate: 0.85, phdRate: 0.65
+            }
+        };
+
+        function calculateResult() {
+            const country = countryData[selectedCountry];
+            
+            // ✅ انتخاب ضریب بر اساس مقطع
+            const isPhD = selectedDegree === 'phd';
+            const acceptanceRate = isPhD ? country.phdRate : country.undergradRate;
+            
+            let score = 0;
+            let details = [];
+
+            // ✅ وزن‌های متفاوت برای دکتری vs کارشناسی/ارشد
+            let gpaWeight, langWeight, expWeight;
+            
+            if (isPhD) {
+                // دکتری: معدل ۳۰، زبان ۲۵، تجربه (پژوهش) ۴۵ - سخت‌گیرانه
+                gpaWeight = 30;
+                langWeight = 25;
+                expWeight = 45;
+            } else {
+                // کارشناسی/ارشد: معدل ۵۰، زبان ۳۵، تجربه ۱۵
+                gpaWeight = 50;
+                langWeight = 35;
+                expWeight = 15;
+            }
+
+            // ✅ محاسبه معدل
+            let gpaScore = 0;
+            if (gpa >= country.competitiveGPA) {
+                gpaScore = gpaWeight;
+            } else if (gpa >= country.minGPA) {
+                gpaScore = (gpaWeight * 0.9) + ((gpa - country.minGPA) / (country.competitiveGPA - country.minGPA)) * (gpaWeight * 0.1);
+            } else {
+                gpaScore = Math.max(0, (gpa / country.minGPA) * (gpaWeight * 0.75));
+            }
+            score += gpaScore;
+            details.push({ label: 'معدل', value: toPersianNum(gpa.toFixed(1)) + '/۲۰', score: Math.round(gpaScore) });
+
+            // ✅ محاسبه زبان
+            let langValue = selectedExam === 'ielts' ? ielts : toefl;
+            let minLang = selectedExam === 'ielts' ? country.minIELTS : country.minTOEFL;
+            let compLang = selectedExam === 'ielts' ? country.competitiveIELTS : country.competitiveTOEFL;
+            
+            let langScore = 0;
+            if (langValue >= compLang) {
+                langScore = langWeight;
+            } else if (langValue >= minLang) {
+                langScore = (langWeight * 0.85) + ((langValue - minLang) / (compLang - minLang)) * (langWeight * 0.15);
+            } else {
+                langScore = Math.max(0, (langValue / minLang) * (langWeight * 0.7));
+            }
+            score += langScore;
+            details.push({ label: selectedExam === 'ielts' ? 'آیلتس' : 'تافل', value: selectedExam === 'ielts' ? toPersianNum(ielts.toFixed(1)) : toPersianNum(toefl), score: Math.round(langScore) });
+
+            // ✅ محاسبه تجربه (متفاوت برای دکتری)
+            let expScore = 0;
+            
+            if (isPhD) {
+                // دکتری: سخت‌گیرانه - بدون امتیاز پایه، فقط مقالات و پژوهش
+                let phdExp = 0;
+                phdExp += Math.min(isiCount * 8, 25); // هر مقاله ISI = 8 امتیاز، حداکثر 25
+                if (document.getElementById('phd-proposal').checked) phdExp += 8;
+                if (document.getElementById('phd-gre').checked) phdExp += 4;
+                if (document.getElementById('phd-ta-ra').checked) phdExp += 5;
+                if (document.getElementById('phd-writing').checked) phdExp += 6;
+                expScore = Math.min(phdExp, expWeight);
+            } else {
+                // کارشناسی/ارشد: آسان‌تر - با امتیاز پایه
+                let baseExp = 8; // امتیاز پایه
+                let bonusExp = 0;
+                
+                if (selectedDegree === 'bachelor') {
+                    if (document.getElementById('bachelor-entrance').checked) bonusExp += 4;
+                    if (document.getElementById('bachelor-olympiad').checked) bonusExp += 5;
+                } else if (selectedDegree === 'master') {
+                    bonusExp += Math.min(pubCount * 2, 5);
+                    if (document.getElementById('master-gre').checked) bonusExp += 2;
+                    if (document.getElementById('master-association').checked) bonusExp += 1.5;
+                    if (document.getElementById('master-rank').checked) bonusExp += 2;
+                    if (document.getElementById('master-ta').checked) bonusExp += 2;
+                }
+                
+                expScore = Math.min(baseExp + bonusExp, expWeight);
+            }
+            score += expScore;
+
+            // ✅ اعمال ضریب کشور (متفاوت برای دکتری)
+            score = score * acceptanceRate;
+            score = Math.min(Math.round(score), 99);
+            
+            // حداقل شانس: دکتری ۱۰٪، سایر مقاطع ۲۵٪
+            score = Math.max(score, isPhD ? 10 : 25);
+
+            displayResult(score, details, country, isPhD);
+        }
+
+        function displayResult(score, details, country, isPhD) {
+            document.getElementById('step4').classList.remove('active');
+            document.getElementById('step5').classList.add('active');
+            document.getElementById('dot4').classList.remove('active');
+            document.getElementById('dot4').classList.add('completed');
+            document.getElementById('dot5').classList.add('active');
+
+            document.getElementById('finalPercentage').textContent = toPersianNum(score) + '٪';
+            
+            let color, label, recommendation;
+            
+            if (isPhD) {
+                // توصیه‌های مخصوص دکتری (سخت‌گیرانه)
+                if (score >= 70) {
+                    color = '#4CAF50'; label = '✅ شانس بالا (دکتری)';
+                    recommendation = 'پروفایل پژوهشی شما برای دکتری بسیار قوی است! با مقالات ISI و پروپوزال قوی، شانس خوبی در ' + country.name + ' دارید. حتماً با اساتید مورد نظر مکاتبه کنید.';
+                } else if (score >= 50) {
+                    color = '#FF9800'; label = '⚠️ شانس متوسط (دکتری)';
+                    recommendation = 'برای دکتری در ' + country.name + ' نیاز به تقویت رزومه پژوهشی دارید. پیشنهاد: انتشار مقالات بیشتر، تقویت پروپوزال، و مکاتبه با اساتید قبل از اپلای.';
+                } else {
+                    color = '#F44336'; label = '❌ شانس پایین (دکتری)';
+                    recommendation = 'پذیرش دکتری در ' + country.name + ' بسیار رقابتی است. پیشنهاد: ۱-۲ سال تجربه پژوهشی بیشتر، انتشار ۲+ مقاله ISI، و تقویت رایتینگ سمپل قبل از اپلای.';
+                }
+            } else {
+                // توصیه‌های کارشناسی/ارشد (آسان‌تر)
+                if (score >= 80) {
+                    color = '#4CAF50'; label = '✅ شانس بسیار بالا';
+                    recommendation = 'پروفایل شما عالی است! شانس قبولی شما در دانشگاه‌های خوب ' + country.name + ' بسیار بالاست. با یک انگیزه‌نامه (SOP) قوی، تقریباً قبولی شما قطعی است. همین حالا اقدام کنید!';
+                } else if (score >= 65) {
+                    color = '#8BC34A'; label = '✅ شانس بالا';
+                    recommendation = 'پروفایل شما قوی است و شانس قبولی خوبی دارید. برای اطمینان بیشتر، روی نوشتن یک انگیزه‌نامه عالی تمرکز کنید و دانشگاه‌ها را با دقت انتخاب کنید.';
+                } else if (score >= 50) {
+                    color = '#FF9800'; label = '⚠️ شانس متوسط (قابل قبول)';
+                    recommendation = 'شانس قبولی شما در محدوده قابل قبول است. برای افزایش شانس: نمره زبان را کمی بالاتر ببرید، یک SOP قوی بنویسید، و دانشگاه‌های متنوعی را انتخاب کنید.';
+                } else {
+                    color = '#F44336'; label = '⚠️ نیاز به تقویت';
+                    recommendation = 'پروفایل شما نیاز به تقویت دارد. پیشنهاد: گذراندن دوره‌های پیش‌دانشگاهی/فاندیشن، بهبود نمره زبان، یا هدف قرار دادن دانشگاه‌های کمتر رقابتی در ' + country.name + '.';
+                }
+            }
+
+            document.getElementById('finalPercentage').style.color = color;
+            document.getElementById('finalLabel').textContent = label;
+            document.getElementById('finalLabel').style.color = color;
+            document.getElementById('resultFill').style.background = color;
+
+            let detailsHTML = '';
+            details.forEach(d => {
+                detailsHTML += '<div class="detail-row"><span class="detail-label">' + d.label + '</span><span class="detail-value">' + d.value + ' (' + toPersianNum(d.score) + ' امتیاز)</span></div>';
+            });
+            detailsHTML += '<div class="detail-row"><span class="detail-label">کشور مقصد</span><span class="detail-value">' + country.flag + ' ' + country.name + '</span></div>';
+            detailsHTML += '<div class="detail-row"><span class="detail-label">مقطع</span><span class="detail-value">' + (isPhD ? '🔬 دکتری (سخت‌گیرانه)' : '🎓 کارشناسی/ارشد') + '</span></div>';
+            document.getElementById('resultDetails').innerHTML = detailsHTML;
+            document.getElementById('recommendationText').textContent = recommendation;
+
+            setTimeout(() => { document.getElementById('resultFill').style.width = score + '%'; }, 200);
+        }
+
+        function copyResult() {
+            const score = document.getElementById('finalPercentage').textContent;
+            const country = document.querySelector('.country-card.selected .country-name').textContent;
+            const text = '🎓 شانس پذیرش من در ' + country + ': ' + score + '\n\nمحاسبه شده توسط ابزار حرفه‌ای @kurd.apply\nتو هم شانس خودت رو محاسبه کن! 👇';
+            navigator.clipboard.writeText(text).then(() => {
+                alert('نتیجه کپی شد! حالا می‌توانید آن را در استوری اینستاگرام پیست کنید و ما را تگ کنید.');
+            });
+        }
+
+        updateGPA(15); updateIELTS(6); updateTOEFL(80);
+    </script>
+</body>
+</html>
